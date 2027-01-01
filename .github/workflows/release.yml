@@ -1,0 +1,42 @@
+name: Release
+
+# Windows portable ZIP only. Run by hand.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-windows-release:
+    name: Build Windows Portable ZIP
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked
+
+      - name: Package the portable ZIP
+        shell: pwsh
+        run: |
+          $line = Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1
+          $version = $line.Matches[0].Groups[1].Value.Replace("+", ".")
+          New-Item -ItemType Directory -Force -Path dist/stage | Out-Null
+          Copy-Item target/release/frame-rust-lite.exe, LICENSE, README.md dist/stage/
+          $zip = "dist/frame-rust-lite-v$version-win64-portable.zip"
+          Compress-Archive -Path dist/stage/* -DestinationPath $zip -Force
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path dist/SHA256SUMS.txt -Value "$hash  $(Split-Path $zip -Leaf)" -Encoding UTF8
+          "LITE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frame-rust-lite-v${{ env.LITE_VERSION }}-win64-portable
+          path: |
+            dist/frame-rust-lite-*-win64-portable.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
