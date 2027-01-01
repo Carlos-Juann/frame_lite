@@ -43,3 +43,8 @@ Stop-Process -Name frame-rust-lite -Force
 Start-Sleep 3
 "closed, one file: " + [Shell]::Add(@($files[4]), "menu"); Start-Sleep 5; Report "closed, one file"
 Stop-Process -Name frame-rust-lite -Force -ErrorAction SilentlyContinue
+
+# All five files have to have arrived.
+$got = ((Get-Content $data -Raw | ConvertFrom-Json).playlists | ForEach-Object { $_.files.Count } | Measure-Object -Sum).Sum
+if ($got -ne 5) { throw "files added through the context menu: $got of 5" }
+"context menu: ok"

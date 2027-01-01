@@ -276,7 +276,7 @@ impl App {
         let targets = self.targets();
         let framing = targets
             .first()
-            .map_or_else(|| self.library.fixed, |p| self.library.framing_of(p));
+            .map_or(self.library.fixed, |p| self.library.framing_of(p));
         let align = Align::ALL.iter().position(|&a| a == framing.align);
         ui::send(w, ID_ALIGN, CB_SETCURSEL, align.unwrap_or(0), 0);
         let mirror = usize::from(framing.flip_x) + 2 * usize::from(framing.flip_y);
@@ -329,7 +329,7 @@ impl App {
         let targets = self.targets();
         let base = targets
             .first()
-            .map_or_else(|| self.library.fixed, |p| self.library.framing_of(p));
+            .map_or(self.library.fixed, |p| self.library.framing_of(p));
         let change = |mut f: Framing| {
             match id {
                 ID_ALIGN => {
